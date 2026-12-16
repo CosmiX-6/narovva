@@ -605,12 +605,13 @@ def _try_motion_reel(
                            "name in Latin letters (badly); give its %s spelling", channel.id, language.code,
                            language.name)
         board = None
-        if llm is not None and look.story.mode == "story_first" and lesson is None:
+        if llm is not None and look.story.mode in ("story_first", "cutaway") and lesson is None:
             # the complete story first, then a picture designed for each beat (narovva.motion.story_first)
             board = write_story_first(  # `llm` is the writer chain here (Opus first when configured)
                 llm, brief, article, brand=brand, target_seconds=look.story.target_seconds, max_stamps=stamps,
                 when=(when or datetime.now()).strftime("%d %b %Y"), hook=hook, audience=channel.audience,
                 max_asks=look.story.viewer_questions, said=said, language=language, spoken_brand=spoken_brand,
+                director="cutaway" if look.story.mode == "cutaway" else "scenes",
             )
         elif llm is not None and (look.story.mode in ("storyboard", "animated", "story_first") or lesson is not None):
             board = write_storyboard(  # a lesson runs as long as its explanation needs (its own budget)
@@ -665,10 +666,12 @@ def _try_motion_reel(
         # the reel renders on its generative background without it).
         photo = next((a for a in assets if getattr(a, "source_image_path", None)), None)
         # Story-first reels go through the layout gate (and get its report); the older modes render as they did.
-        gated = board is not None and look.story.mode == "story_first" and lesson is None
+        cutaway = getattr(board, "cutaway", None) if board is not None else None
+        gated = board is not None and look.story.mode in ("story_first", "cutaway") and lesson is None
         report = dict(getattr(board, "quality", None) or {}) if gated else None
         path = render_motion_reel(
-            specs, audio, output_path, heal=_layout_heal(board) if gated else None, report=report,
+            specs, audio, output_path, heal=_layout_heal(board) if gated and not cutaway else None, report=report,
+            template="cutaway" if cutaway else "reel", world=cutaway,
             accent=accent,
             handle=channel.brand.social_handle or "",
             brand=channel.brand.name,

@@ -67,3 +67,15 @@ Try it: `python -m narovva.motion.preview out/ --story story_first --broll <a b-
 ```
 python -m narovva.motion.preview out/ --story story_first --hud case_file
 ```
+
+## Storybook cutaway (`story.mode: cutaway`)
+
+The story-first writer's story, told inside one building seen in cross-section (the "storybook cutaway" grammar):
+2-4 labelled rooms for the players, up to 3 recurring characters with moods and poses, up to 6 prop tiles, an
+optional gauge on the roof for the story's key quantity, dotted routes between rooms, marks, a card panel under the
+building and a caption chip per spoken line. One director call (`narovva.motion.cutaway.direct_cutaway`, same writer
+chain) designs the set and the change each beat makes to it. Every label, headline, card line and gauge text is checked
+against the story's figures; unknown ids are dropped. If the set can't hold the story (fewer than 2 rooms, no actor,
+or under half the beats directed) the pipeline falls back to the scene-by-scene story-first direction.
+The page is `templates/reel/cutaway.html` + `cutaway.js`; preview with `python -m narovva.motion.preview out/ --story
+cutaway`, or a saved board with `--deck board.json`.

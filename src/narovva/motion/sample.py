@@ -589,3 +589,78 @@ def sample_story_first(captions: bool = True, look=None) -> tuple[list[dict], st
             for part in spec["parts"]:
                 part.pop("caption", None)
     return specs, board.subject
+
+
+# The storybook cutaway of the same story, as the director would design it (python -m narovva.motion.preview out/
+# --story cutaway).
+SAMPLE_CUTAWAY: dict = {
+    "tag": "AI pricing",
+    "set": {
+        "rooms": [{"id": "lab", "label": "OpenAI", "kind": "server", "tone": "sky"},
+                  {"id": "dev", "label": "Developers", "kind": "office", "tone": "sun"},
+                  {"id": "rivals", "label": "Smaller labs", "kind": "lab", "tone": "rose"}],
+        "meter": {"label": "Token price", "start": 100},
+        "actors": [{"id": "ceo", "label": "OpenAI", "room": "lab", "shirt": "blue", "hair": "short"},
+                   {"id": "devi", "label": "Developer", "room": "dev", "shirt": "red", "hair": "bun"},
+                   {"id": "rival", "label": "Rival lab", "room": "rivals", "shirt": "green", "hair": "cap"}],
+        "props": [{"id": "models", "room": "lab", "icon": "cpu", "label": "14 models"},
+                  {"id": "speed", "room": "lab", "icon": "zap", "label": "3.2x faster"},
+                  {"id": "bill", "room": "dev", "icon": "receipt", "label": "AI bill"},
+                  {"id": "rprice", "room": "rivals", "icon": "banknote", "label": "Their price"}],
+    },
+    "beats": [
+        {"i": 0, "headline": "Prices cut by two-thirds", "focus": "lab", "meter": {"level": 33, "text": "$5"},
+         "acts": [{"who": "devi", "act": "cheer", "mood": "happy", "line": 0},
+                  {"who": "ceo", "act": "point", "mood": "happy", "line": 0}]},
+        {"i": 1, "headline": "$15 is now $5", "focus": "dev", "props": {"bill": "highlight"},
+         "card": {"title": "Per million tokens", "lines": ["Before: $15", "Now: $5"], "tone": "good", "line": 1},
+         "acts": [{"who": "devi", "act": "nod", "mood": "happy", "line": 1}]},
+        {"i": 2, "headline": "14 models. 3.2x faster.", "focus": "lab", "props": {"models": "on", "speed": "highlight"},
+         "route": {"from": "lab", "to": "dev", "label": "update", "kind": "data", "line": 0},
+         "acts": [{"who": "ceo", "act": "talk", "mood": "happy", "line": 0}]},
+        {"i": 3, "headline": "A price war since 2024", "focus": "rivals",
+         "card": {"title": "The backstory", "lines": ["Mar 2024: a rival halves prices", "Jan 2025: open models catch up"],
+                  "tone": "info", "line": 0},
+         "acts": [{"who": "rival", "act": "point", "mood": "thinking", "line": 0}]},
+        {"i": 4, "headline": "Builders win. Small labs squeezed.", "focus": "rivals", "props": {"rprice": "broken"},
+         "mark": {"on": "rivals", "kind": "down", "line": 1},
+         "acts": [{"who": "devi", "act": "cheer", "mood": "happy", "line": 0},
+                  {"who": "rival", "act": "worry", "mood": "worried", "line": 1}]},
+        {"i": 5, "headline": "Too cheap to meter", "focus": "lab",
+         "acts": [{"who": "ceo", "act": "talk", "mood": "happy", "line": 0}]},
+        {"i": 6, "headline": "Rivals must follow", "focus": "rivals", "moves": [{"who": "rival", "to": "dev"}],
+         "route": {"from": "lab", "to": "rivals", "label": "$5", "kind": "money", "line": 0},
+         "acts": [{"who": "rival", "act": "shrug", "mood": "worried", "line": 0}]},
+        {"i": 7, "headline": "Customers save $1.2B", "focus": "dev", "meter": {"level": 33, "text": "$1.2B"},
+         "mark": {"on": "dev", "kind": "check", "line": 0},
+         "acts": [{"who": "devi", "act": "cheer", "mood": "happy", "line": 0}]},
+        {"i": 8},
+    ],
+}
+
+
+def sample_cutaway(captions: bool = True, look=None) -> tuple[list[dict], str, dict]:
+    """The story-first sample told as a storybook cutaway. Returns (specs, subject, the set)."""
+    from ..config.schema import MotionStyleConfig
+    from .cutaway import parse_cutaway
+    from .story_first import FullSource, parse_story
+    from .storyboard import Storyboard, beat_specs
+    from .style import stamp_colors
+
+    look = look or MotionStyleConfig()
+    brief, article = sample_brief_and_article()
+    src = FullSource(brief, article)
+    beats, _ = parse_story(SAMPLE_STORY_FIRST, src, brand="Context Unfiltered")
+    got = parse_cutaway(SAMPLE_CUTAWAY, beats, src)
+    if not got:
+        raise RuntimeError("the cutaway sample no longer validates")
+    world, states = got
+    board = Storyboard(subject="AI pricing", beats=[
+        {"scene": "cutaway", "kicker": None, "data": s, "stamp": None, "lines": b["lines"], "screens": b["screens"],
+         "cmarks": b["cmarks"], "part": None, "story_part": b["part"]} for b, s in zip(beats, states)])
+    specs = beat_specs(board, stamp_colors=stamp_colors(look), heading_marks=look.heading_marks)
+    if not captions:
+        for spec in specs:
+            for part in spec["parts"]:
+                part.pop("caption", None)
+    return specs, board.subject, world

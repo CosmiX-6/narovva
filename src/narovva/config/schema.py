@@ -321,7 +321,9 @@ class StoryConfig(BaseModel):
     # to the next. Falls back to "slides" when its reply doesn't validate. Lessons always use it.
     # story_first: the complete story is written first, then a picture is designed for each beat from what it says
     # (narovva.motion.story_first) -- the story never bends to fit a scene, and its length follows the story.
-    mode: Literal["animated", "storyboard", "slides", "story_first"] = "animated"
+    # cutaway: story-first's story, told inside one storybook building seen in cross-section -- labelled rooms for the
+    # players, recurring characters, a gauge on the roof for the key quantity (narovva.motion.cutaway).
+    mode: Literal["animated", "storyboard", "slides", "story_first", "cutaway"] = "animated"
     max_beats: int = Field(10, ge=5, le=14)
     # Length the writer aims for (Instagram accepts much longer Reels).
     target_seconds: int = Field(45, ge=20, le=90)

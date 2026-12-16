@@ -479,7 +479,7 @@ def _ask(llm, system: str, user: str, accept):
 def write_story_first(llm, brief, article, *, brand: str, target_seconds: int = 60, max_stamps: int = 3,
                       when: str = "", hook: str | None = None, audience: str = "", max_asks: int = 2,
                       said: str | None = None, language: Language = ENGLISH,
-                      spoken_brand: str | None = None) -> Storyboard | None:
+                      spoken_brand: str | None = None, director: str = "scenes") -> Storyboard | None:
     """Write the complete story, then direct a picture for each beat. None (after logging why) if the story could not
     be written; a beat whose picture fails keeps its words on a headline."""
     src = FullSource(brief, article)
@@ -521,6 +521,38 @@ def write_story_first(llm, brief, article, *, brand: str, target_seconds: int = 
     def directed(raw):                                 # most pictures failing: ask the next model
         failed = direct_story(raw, best, src)[1]["fallbacks"]
         return f"{failed} of {content} pictures failed" if failed * 2 > content else None
+
+    if director == "cutaway":
+        # the storybook cutaway: one set designed for the whole story, each beat a change of it
+        from .cutaway import direct_cutaway
+
+        kept, story = 0, []          # viewer questions only where they work (the rule of _place_asks)
+        for i, b in enumerate(best):
+            if b["part"] == "ask":
+                if not (2 <= i < len(best) - 2 and kept < max_asks and (not story or story[-1]["part"] != "ask")):
+                    continue
+                kept += 1
+            story.append(b)
+        best = story
+        got = direct_cutaway(llm, best, src, brand=brand, title=getattr(article, "title", "") or brief.headline,
+                             ask=_ask)
+        if got:
+            world, states = got
+            beats = [{"scene": "cutaway", "kicker": None, "data": st, "stamp": None, "lines": b["lines"],
+                      "screens": b["screens"], "cmarks": b["cmarks"], "part": None, "story_part": b["part"],
+                      "takeaway": b.get("takeaway"), "voice": "viewer" if b["part"] == "ask" else None}
+                     for b, st in zip(best, states)]
+            from .storyboard import clean_subject
+            board = Storyboard(subject=clean_subject(best_subject), beats=beats, translated=language.translated)
+            board.coverage_gaps = best_gaps or []
+            board.signature = ["cutaway"] * len(beats)
+            board.hero = hero
+            board.cutaway = world
+            board.quality = {"story": story_q}
+            logger.info("story-first (cutaway): %d beats (~%.0fs); quality: %s", len(beats), story_seconds(best),
+                        quality.summary(board.quality))
+            return board
+        logger.warning("cutaway could not be designed; picturing the story scene by scene instead")
 
     # Gate 2: the direction is reviewed (variety, fallbacks, the beats' verbs animated); a failed review goes back to
     # the director once with the reviewer's notes. A beat whose picture fails takes the local director's (no model
