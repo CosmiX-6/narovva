@@ -130,7 +130,7 @@ def stage_project(
     stage_dir: Path, slides: list[dict], *, accent: str, handle: str, brand: str,
     logo_path: str, audio_bytes: bytes | None,
     photo_path: str | None = None, photo_credit: str | None = None, seed: str = "",
-    ui: dict | None = None,
+    ui: dict | None = None, template: str = "reel", world: dict | None = None,
 ) -> float:
     """Populate `stage_dir` with a renderable HyperFrames project; returns the
     total reel duration in seconds. `seed` (e.g. the article id) fixes the
@@ -143,6 +143,8 @@ def stage_project(
     if not Path(logo_path).is_file():
         raise MotionRenderError(f"logo not found: {logo_path}")
     shutil.copytree(_TEMPLATE_DIR, stage_dir, dirs_exist_ok=True)
+    if template == "cutaway":   # the storybook cutaway (narovva.motion.cutaway): its own page, the same assets
+        shutil.copyfile(stage_dir / "cutaway.html", stage_dir / "index.html")
     (stage_dir / "assets").mkdir(exist_ok=True)
     shutil.copyfile(logo_path, stage_dir / "assets" / "logo.png")
 
@@ -155,6 +157,7 @@ def stage_project(
         "captions": any(part.get("caption") for s in slides for part in s.get("parts") or []),
         "voice_lead": VOICE_LEAD,
         "ui": ui or {},
+        **({"cutaway": world} if world else {}),
     }
     # </script> in article text must not terminate the inline-free deck.js
     # either way, but escape '<' so the file is also safe if ever inlined.
@@ -190,6 +193,7 @@ def render_motion_reel(
     accent: str, handle: str, brand: str, logo_path: str,
     photo_path: str | None = None, photo_credit: str | None = None, seed: str = "",
     ui: dict | None = None, stage_dir: str | None = None, heal=None, report: dict | None = None,
+    template: str = "reel", world: dict | None = None,
 ) -> str:
     """Render `slides` (see narovva.motion.slides) to an MP4 at `output_path`
     (1080x1920, 30fps). `photo_path` is the article's own photo, if it has
@@ -199,11 +203,12 @@ def render_motion_reel(
     with tempfile.TemporaryDirectory(prefix="narovva-motion-") as tmp:
         stage = Path(stage_dir) if stage_dir else Path(tmp) / "project"
         kw = dict(accent=accent, handle=handle, brand=brand, logo_path=logo_path, audio_bytes=audio_bytes,
-                  photo_path=photo_path, photo_credit=photo_credit, seed=seed, ui=ui)
+                  photo_path=photo_path, photo_credit=photo_credit, seed=seed, ui=ui, template=template, world=world)
         total = stage_project(stage, slides, **kw)
         # Gate 3: measure every scene before rendering; `heal(slides, issues)` may replace the scenes that fail,
         # once, and the page is measured again. The result goes into `report` (quality.layout).
-        issues = layout_audit(stage) if heal is not None or report is not None else None
+        # (the cutaway lays out its own set: the audit measures the scene template's text)
+        issues = layout_audit(stage) if (heal is not None or report is not None) and template == "reel" else None
         if issues and heal is not None:
             logger.warning("layout audit: %d scene(s) fail (%s); replacing them", len(issues),
                            "; ".join(f"{i}: {v[0]}" for i, v in issues.items()))

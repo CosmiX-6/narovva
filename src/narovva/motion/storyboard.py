@@ -1076,6 +1076,8 @@ def hook_board(board: Storyboard, written: str | None, said: str | None, headlin
         first["data"].update(text=written, mark=None, sub=" ".join(str(headline or "").split()[:12]) or None)
     elif first["scene"] == "world":  # an animated video opens on the world, the hook as its title
         first["data"].update(title=written, mark=None)
+    elif first["scene"] == "cutaway":  # the cutaway's opening headline is the hook
+        first["data"]["headline"] = written
     return board
 
 

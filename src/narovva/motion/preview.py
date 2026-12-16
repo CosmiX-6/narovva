@@ -120,11 +120,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--captions-style", choices=["karaoke", "pill", "brighten", "boxed"])
     parser.add_argument("--timeline", choices=["cards", "spine"])
     parser.add_argument("--no-stamps", action="store_true")
-    parser.add_argument("--story", choices=["animated", "lesson", "storyboard", "slides", "worlds", "story_first"],
+    parser.add_argument("--story", choices=["animated", "lesson", "storyboard", "slides", "worlds", "story_first", "cutaway"],
                         default="animated",
                         help="the animated news sample, the sample lesson, the motion-graphics storyboard sample, "
                              "the slide-based reel, or every 3D set piece")
     parser.add_argument("--broll", help="a b-roll folder (media.json from narovva.motion.broll) to lay on the beats")
+    parser.add_argument("--deck", help='a saved board as JSON: {"specs": [...], "world": {...}} (world for a cutaway)')
     args = parser.parse_args(argv)
     look = MotionStyleConfig()
     if args.hud:
@@ -141,7 +142,16 @@ def main(argv: list[str] | None = None) -> int:
     if project.exists():
         shutil.rmtree(project)
     out.mkdir(parents=True, exist_ok=True)
-    if args.story == "story_first":
+    world = None
+    if args.deck:
+        import json
+
+        saved = json.loads(Path(args.deck).read_text(encoding="utf-8"))
+        slides, subject, world = saved["specs"], saved.get("subject", "Story"), saved.get("world")
+    elif args.story == "cutaway":
+        from .sample import sample_cutaway
+        slides, subject, world = sample_cutaway(captions=not args.no_captions, look=look)
+    elif args.story == "story_first":
         from .sample import sample_story_first
         slides, subject = sample_story_first(captions=not args.no_captions, look=look)
     elif args.story == "worlds":
@@ -165,6 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     stage_project(
         project, slides, accent=args.accent, handle="contextunfiltered", brand="CONTEXT UNFILTERED",
         logo_path=args.logo, audio_bytes=None, photo_path=photo, photo_credit="Image: sample", seed="sample", ui=ui,
+        template="cutaway" if world else "reel", world=world,
     )
     html = (project / "index.html").read_text(encoding="utf-8")
     html = html.replace("<script src=\"vendor/gsap.min.js\">", _SHIM_HEAD + "\n    <script src=\"vendor/gsap.min.js\">", 1)

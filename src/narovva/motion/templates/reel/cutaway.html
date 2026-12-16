@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>CU cutaway reel</title>
+    <script src="vendor/gsap.min.js"></script>
+    <script src="icons.js"></script>
+    <!-- Staged per render by narovva.motion.render: defines window.CU_DECK (slides + the cutaway set). -->
+    <script src="deck.js"></script>
+    <script src="cutaway.js"></script>
+    <style>
+      @font-face { font-family: "Archivo Black"; src: url("fonts/archivo-black-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
+      @font-face { font-family: "Inter"; src: url("fonts/inter-latin-500-normal.woff2") format("woff2"); font-weight: 500; }
+      @font-face { font-family: "Inter"; src: url("fonts/inter-latin-700-normal.woff2") format("woff2"); font-weight: 700; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #c4dfe0; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Inter", sans-serif; color: #221b34; }
+      #world { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      #world text { font-family: "Inter", sans-serif; font-weight: 700; }
+      .tag { position: absolute; right: 64px; top: 126px; padding: 10px 22px; border-radius: 999px; background: #fff;
+        color: #a1273c; font-weight: 700; font-size: 26px; letter-spacing: .12em; box-shadow: 0 4px 14px rgba(34,27,52,.12); white-space: nowrap; }
+      .handle { position: absolute; left: 64px; top: 136px; font-weight: 700; font-size: 26px; letter-spacing: .04em; color: #3b5a66; opacity: .8; }
+      .head { position: absolute; left: 60px; right: 60px; top: 186px; text-align: center; font-weight: 700; font-size: 52px;
+        line-height: 1.12; letter-spacing: -.01em; opacity: 0; color: #221b34; }
+      .head b { color: #a1273c; font-weight: 700; }
+      .card { position: absolute; left: 50%; top: 1338px; width: 760px; margin-left: -380px; border-radius: 22px; background: #fffaf0;
+        border: 5px solid #473345; box-shadow: 0 10px 0 rgba(71,51,69,.18); overflow: hidden; opacity: 0; }
+      .card .bar { padding: 14px 26px; color: #fff; font-weight: 700; font-size: 30px; letter-spacing: .02em; }
+      .card .ln { padding: 8px 28px; font-weight: 700; font-size: 32px; line-height: 1.2; color: #221b34; }
+      .card .ln:first-of-type { padding-top: 18px; } .card .ln:last-child { padding-bottom: 22px; }
+      .cap { position: absolute; left: 50%; top: 1606px; transform: translateX(-50%); max-width: 940px; padding: 16px 30px; border-radius: 20px;
+        background: #fff5df; box-shadow: 0 8px 24px rgba(34,27,52,.16); font-weight: 700; font-size: 44px; line-height: 1.15;
+        text-align: center; color: #221b34; opacity: 0; white-space: normal; }
+      .cap .k { color: #a1273c; }
+      .cta { position: absolute; left: 50%; top: 1338px; transform: translateX(-50%); padding: 22px 44px; border-radius: 999px; background: #a1273c;
+        color: #fff; font-weight: 700; font-size: 44px; opacity: 0; white-space: nowrap; box-shadow: 0 10px 0 rgba(71,51,69,.2); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="cu-reel" data-start="0" data-duration="{{TOTAL}}" data-width="1080" data-height="1920">
+      <svg id="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="overlay"></div>
+      <!--HF_AUDIO-->
+    </div>
+    <script>
+      (async () => {
+        await Promise.all([document.fonts.load('700 40px "Inter"'), document.fonts.load('500 40px "Inter"')]);
+        const tl = gsap.timeline({ paused: true });
+        window.CUCutaway(tl, window.CU_DECK, document.getElementById("world"), document.getElementById("overlay"));
+        window.__timelines = window.__timelines || {};
+        window.__timelines["cu-reel"] = tl;
+      })();
+    </script>
+  </body>
+</html>
